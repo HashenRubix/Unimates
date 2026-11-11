@@ -1,0 +1,7 @@
+@import "tailwindcss";
+
+
+@theme {
+  --color-navy: #0a1f44;
+  --color-brand: #2979ff;
+}
