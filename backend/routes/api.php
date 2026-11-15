@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\StudentVerificationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,8 +17,23 @@ Route::get('/health', fn () => response()->json([
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
+// Email verification. the signed link itself is the proof.
+
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
+Route::post('/email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:resend');
+
 // Only for logged-in users.
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', fn (Request $request) => new UserResource($request->user()));
+
+    // Only for logged-in ADMINS.
+    Route::prefix('admin')->middleware('admin')->group(function () {
+        Route::get('/verifications', [StudentVerificationController::class, 'index']);
+        Route::get('/verifications/{verification}/document', [StudentVerificationController::class, 'document']);
+        Route::post('/verifications/{verification}/approve', [StudentVerificationController::class, 'approve']);
+        Route::post('/verifications/{verification}/reject', [StudentVerificationController::class, 'reject']);
+    });
 });

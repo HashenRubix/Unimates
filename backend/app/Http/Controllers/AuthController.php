@@ -21,8 +21,8 @@ class AuthController extends Controller
     {
         $domain = AllowedDomain::matchEmail($request->email);
 
-        DB::transaction(function () use ($request, $domain) {
-            // Only name/email/password  (see User::$fillable).
+        $user = DB::transaction(function () use ($request, $domain) {
+            
             $user = new User($request->safe()->only(['name', 'email', 'password']));
 
             
@@ -32,7 +32,7 @@ class AuthController extends Controller
             $user->save();
 
             if (! $domain) {
-                
+                // 'local' disk = storage/app/private -> NOT reachable by URL.
                 // store() generates a random file name.
                 $path = $request->file('proof_document')->store('proofs', 'local');
 
@@ -41,18 +41,27 @@ class AuthController extends Controller
                     'document_path' => $path,
                 ]);
             }
+
+            return $user;
         });
+
+        
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
             'message' => $domain
                 ? 'Account created. Please verify your email, then log in.'
-                : 'Account created. An admin will review your document. You can log in once you are approved and your email is verified.',
+                : 'Account created. Please verify your email. An admin will review your document, and you can log in once you are approved.',
         ], 201);
     }
 
     public function login(LoginRequest $request): JsonResponse
     {
-        
+        // Wrong email OR wrong password 
         
         if (! Auth::guard('web')->attempt($request->only('email', 'password'))) {
             throw ValidationException::withMessages([
@@ -85,8 +94,8 @@ class AuthController extends Controller
     public function logout(Request $request): Response
     {
         Auth::guard('web')->logout();
-        $request->session()->invalidate();       
-        $request->session()->regenerateToken(); 
+        $request->session()->invalidate();       // terminate the old session
+        $request->session()->regenerateToken();  // new CSRF token
 
         return response()->noContent();
     }
