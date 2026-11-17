@@ -6,6 +6,7 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\DomainCheckController;
 
 // Public: proves the API is alive.
 Route::get('/health', fn () => response()->json([
@@ -16,6 +17,7 @@ Route::get('/health', fn () => response()->json([
 // Public, rate limited.
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::get('/domain-check', DomainCheckController::class)->middleware('throttle:30,1');
 
 // Email verification. the signed link itself is the proof.
 
