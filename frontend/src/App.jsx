@@ -4,6 +4,7 @@ import { GuestOnly, RequireAdmin, RequireAuth } from "./components/RouteGuards";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
+import Profile from "./pages/Profile";
 import AdminApprovals from "./pages/AdminApprovals";
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/profile" element={<Profile />} />
           <Route element={<RequireAdmin />}>
             <Route path="/admin/approvals" element={<AdminApprovals />} />
           </Route>

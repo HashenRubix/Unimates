@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../context/AuthContext";
+import Avatar from "./Avatar";
 import Logo from "./Logo";
 
 export default function Layout() {
@@ -21,7 +22,10 @@ export default function Layout() {
             {user?.role === "admin" && (
               <Link to="/admin/approvals" className="hover:underline">Approvals</Link>
             )}
-            <span className="text-gray-500">{user?.name}</span>
+            <Link to="/profile" className="flex items-center gap-2 hover:underline">
+              <Avatar user={user} size="sm" />
+              <span className="text-gray-600">{user?.name}</span>
+            </Link>
             <button onClick={handleLogout} className="rounded-full bg-[#0a1f44] px-4 py-2 text-white">
               Log out
             </button>

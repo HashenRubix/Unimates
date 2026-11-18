@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DomainCheckController;
+use App\Http\Controllers\ProfileImageController;
 
 // Public: proves the API is alive.
 Route::get('/health', fn () => response()->json([
@@ -38,4 +39,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/verifications/{verification}/approve', [StudentVerificationController::class, 'approve']);
         Route::post('/verifications/{verification}/reject', [StudentVerificationController::class, 'reject']);
     });
+});
+
+// Profile photo (logged-in users only).
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/profile/image', [ProfileImageController::class, 'store'])->middleware('throttle:20,1');
+    Route::delete('/profile/image', [ProfileImageController::class, 'destroy']);
+    Route::get('/users/{user}/avatar', [ProfileImageController::class, 'show']);
 });
