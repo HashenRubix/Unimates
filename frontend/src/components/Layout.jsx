@@ -15,10 +15,12 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b border-gray-200">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Link to="/"><Logo className="text-2xl" /></Link>
-          <div className="flex items-center gap-4 text-sm">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
             <Link to="/" className="hover:underline">Home</Link>
+            <Link to="/?category=boarding" className="hover:underline">Find Boarding</Link>
+            <Link to="/posts/new" className="hover:underline">Add Post</Link>
             {user?.role === "admin" && (
               <Link to="/admin/approvals" className="hover:underline">Approvals</Link>
             )}
