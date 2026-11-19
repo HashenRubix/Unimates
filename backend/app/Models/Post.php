@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Post extends Model
 {
-    
+    // user_id is NOT here: it is set from the session only.
     protected $fillable = [
         'category_id', 'title', 'description',
         'location_name', 'location_url', 'latitude', 'longitude',
@@ -16,10 +16,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return [
-            'latitude' => 'float',
-            'longitude' => 'float',
-        ];
+        return ['latitude' => 'float', 'longitude' => 'float'];
     }
 
     public function user(): BelongsTo
@@ -34,6 +31,6 @@ class Post extends Model
 
     public function images(): HasMany
     {
-        return $this->hasMany(PostImage::class)->orderBy('sort_order');
+        return $this->hasMany(PostImage::class);
     }
 }
