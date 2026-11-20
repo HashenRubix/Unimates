@@ -13,6 +13,7 @@ class PostResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'comments_count' => $this->comments_count ?? $this->comments()->count(),
             'title' => $this->title,
             'description' => $this->description,
             'category' => [

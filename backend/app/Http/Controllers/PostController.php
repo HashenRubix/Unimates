@@ -6,6 +6,7 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Category;
+use App\Models\CommentAttachment;
 use App\Models\Post;
 use App\Models\PostImage;
 use App\Services\ImageSanitizer;
@@ -27,7 +28,7 @@ class PostController extends Controller
 
     public function index(Request $request)
     {
-        $query = Post::with(self::WITH)->latest()->latest('id');
+                $query = Post::with(self::WITH)->withCount('comments')->latest()->latest('id');
 
         if ($slug = $request->query('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $slug));
@@ -38,7 +39,7 @@ class PostController extends Controller
 
     public function show(Post $post)
     {
-        return new PostResource($post->load(self::WITH));
+                return new PostResource($post->load(self::WITH)->loadCount('comments'));
     }
 
     public function store(StorePostRequest $request, ImageSanitizer $images)
@@ -117,11 +118,14 @@ class PostController extends Controller
         return new PostResource($post->fresh(self::WITH));
     }
 
-    public function destroy(Post $post)
+        public function destroy(Post $post)
     {
         Gate::authorize('delete', $post);
 
-        $paths = $post->images()->pluck('image_path')->all();
+        $paths = $post->images()->pluck('image_path')
+            ->merge(CommentAttachment::whereIn('comment_id', $post->comments()->select('id'))->pluck('path'))
+            ->all();
+
         $post->delete(); 
         Storage::disk('local')->delete($paths); 
 

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\DomainCheckController;
 use App\Http\Controllers\ProfileImageController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\CommentController;
 
 // Public: proves the API is alive.
 Route::get('/health', fn () => response()->json([
@@ -58,4 +59,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/posts/{post}', [PostController::class, 'update'])->middleware('throttle:20,1');
     Route::delete('/posts/{post}', [PostController::class, 'destroy']);
     Route::get('/post-images/{image}', [PostController::class, 'image']);
+});
+
+// Comments (logged-in users only).
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/posts/{post}/comments', [CommentController::class, 'index']);
+    Route::post('/posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:comments');
+    Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
+    Route::get('/attachments/{attachment}', [CommentController::class, 'attachment']);
 });

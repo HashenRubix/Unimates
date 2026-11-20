@@ -31,5 +31,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('resend', function (Request $request) {
             return Limit::perMinute(3)->by(Str::lower((string) $request->input('email')).'|'.$request->ip());
         });
+
+        RateLimiter::for('comments', function (Request $request) {
+        return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+         });
+
     }
 }
