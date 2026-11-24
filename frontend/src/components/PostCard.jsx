@@ -10,10 +10,11 @@ const BADGES = {
   boarding: "bg-emerald-100 text-emerald-800",
 };
 
-export default function PostCard({ post, onDelete }) {
+export default function PostCard({ post, onDelete, detail = false }) {
   const [showMap, setShowMap] = useState(false);
   const { author, category, location, images } = post;
   const safeLink = location?.url && location.url.startsWith("https://") ? location.url : null;
+  const count = post.comments_count ?? 0;
 
   return (
     <article className="rounded-2xl bg-gray-100 p-5">
@@ -30,7 +31,9 @@ export default function PostCard({ post, onDelete }) {
         </span>
       </header>
 
-      <h2 className="mt-4 break-words text-lg font-semibold">{post.title}</h2>
+      <h2 className="mt-4 break-words text-lg font-semibold">
+        {detail ? post.title : <Link to={`/posts/${post.id}`} className="hover:underline">{post.title}</Link>}
+      </h2>
       <p className="mt-1 whitespace-pre-line break-words text-gray-700">{post.description}</p>
 
       {images.length > 0 && (
@@ -64,20 +67,23 @@ export default function PostCard({ post, onDelete }) {
         </div>
       )}
 
-      {(post.is_owner || post.can_delete) && (
-        <div className="mt-4 flex gap-2">
-          {post.is_owner && (
-            <Link to={`/posts/${post.id}/edit`} className="rounded-full bg-[#0a1f44] px-4 py-2 text-sm text-white">
-              Edit
-            </Link>
-          )}
-          {post.can_delete && (
-            <button onClick={() => onDelete(post)} className="rounded-full bg-white px-4 py-2 text-sm text-red-600">
-              Delete
-            </button>
-          )}
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {!detail && (
+          <Link to={`/posts/${post.id}`} className="rounded-full bg-white px-4 py-2 text-sm">
+            {count} {count === 1 ? "comment" : "comments"}
+          </Link>
+        )}
+        {post.is_owner && (
+          <Link to={`/posts/${post.id}/edit`} className="rounded-full bg-[#0a1f44] px-4 py-2 text-sm text-white">
+            Edit
+          </Link>
+        )}
+        {post.can_delete && (
+          <button onClick={() => onDelete(post)} className="rounded-full bg-white px-4 py-2 text-sm text-red-600">
+            Delete
+          </button>
+        )}
+      </div>
     </article>
   );
 }

@@ -6,6 +6,7 @@ import Register from "./pages/Register";
 import Home from "./pages/Home";
 import NewPost from "./pages/NewPost";
 import EditPost from "./pages/EditPost";
+import PostDetail from "./pages/PostDetail";
 import Profile from "./pages/Profile";
 import AdminApprovals from "./pages/AdminApprovals";
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/posts/new" element={<NewPost />} />
+          <Route path="/posts/:id" element={<PostDetail />} />
           <Route path="/posts/:id/edit" element={<EditPost />} />
           <Route path="/profile" element={<Profile />} />
           <Route element={<RequireAdmin />}>
