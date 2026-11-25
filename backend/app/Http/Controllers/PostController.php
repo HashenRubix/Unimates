@@ -21,7 +21,7 @@ use RuntimeException;
 
 class PostController extends Controller
 {
-    private const WITH = ['user', 'category', 'images'];
+        private const WITH = ['user', 'category', 'images', 'myRating'];
 
     public function categories()
     {

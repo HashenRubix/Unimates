@@ -6,10 +6,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Post extends Model
 {
-    // user_id, expires_at and expiry_warning_sent_at are NOT here:
+    // user_id, expires_at, the warning time and every rating field are NOT here:
     // the server sets them, never the client.
     protected $fillable = [
         'category_id', 'title', 'description',
@@ -23,6 +24,8 @@ class Post extends Model
             'longitude' => 'float',
             'expires_at' => 'datetime',
             'expiry_warning_sent_at' => 'datetime',
+            'ratings_avg' => 'float',
+            'low_rated_at' => 'datetime',
         ];
     }
 
@@ -52,5 +55,16 @@ class Post extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class);
+    }
+
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(PostRating::class);
+    }
+
+    // The logged-in user's own rating of this post (used to show "your rating").
+    public function myRating(): HasOne
+    {
+        return $this->hasOne(PostRating::class)->where('user_id', auth()->id());
     }
 }

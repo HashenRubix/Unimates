@@ -10,6 +10,7 @@ use App\Http\Controllers\DomainCheckController;
 use App\Http\Controllers\ProfileImageController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\PostRatingController;
 
 // Public: proves the API is alive.
 Route::get('/health', fn () => response()->json([
@@ -67,4 +68,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:comments');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy']);
     Route::get('/attachments/{attachment}', [CommentController::class, 'attachment']);
+});
+
+// Post validity ratings (logged-in users only).
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/posts/{post}/rating', [PostRatingController::class, 'store'])->middleware('throttle:ratings');
+    Route::delete('/posts/{post}/rating', [PostRatingController::class, 'destroy'])->middleware('throttle:ratings');
 });
