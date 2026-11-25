@@ -51,7 +51,7 @@ export default function PostDetail() {
 
       {status === "ready" && (
         <>
-          <PostCard post={post} onDelete={handleDelete} detail />
+          <PostCard post={post} onDelete={handleDelete} onUpdate={setPost} detail />
           <Comments postId={post.id} />
         </>
       )}

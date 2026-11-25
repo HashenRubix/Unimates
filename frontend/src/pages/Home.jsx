@@ -59,6 +59,11 @@ export default function Home() {
     }
   }
 
+    // A rating changed: replace that post with the server's new version.
+  function handleUpdate(updated) {
+    setPosts((list) => list.map((p) => (p.id === updated.id ? updated : p)));
+  }
+
   async function handleDelete(post) {
     if (!window.confirm("Delete this post? This cannot be undone.")) return;
     setNotice("");
@@ -95,7 +100,7 @@ export default function Home() {
 
       <div className="space-y-4">
         {posts.map((p) => (
-          <PostCard key={p.id} post={p} onDelete={handleDelete} />
+            <PostCard key={p.id} post={p} onDelete={handleDelete} onUpdate={handleUpdate} />
         ))}
       </div>
 

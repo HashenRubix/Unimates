@@ -17,3 +17,9 @@ export function timeAgo(iso) {
   }
   return "just now";
 }
+
+// Whole days left until a date (0 when it is today or already past).
+export function daysLeft(iso) {
+  if (!iso) return 0;
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
+}

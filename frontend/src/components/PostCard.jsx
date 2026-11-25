@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import Avatar from "./Avatar";
 import MapPreview from "./MapPreview";
+import RatingBox from "./RatingBox";
 import { timeAgo } from "../lib/time";
 
 const BADGES = {
@@ -10,18 +11,30 @@ const BADGES = {
   boarding: "bg-emerald-100 text-emerald-800",
 };
 
-export default function PostCard({ post, onDelete, detail = false }) {
+export default function PostCard({ post, onDelete, onUpdate, detail = false }) {
   const [showMap, setShowMap] = useState(false);
   const { author, category, location, images } = post;
   const safeLink = location?.url && location.url.startsWith("https://") ? location.url : null;
   const count = post.comments_count ?? 0;
+  const trust = author.trust?.average;
+  const unreliable = post.rating?.status === "unreliable";
 
   return (
-    <article className="rounded-2xl bg-gray-100 p-5">
+    <article className={`rounded-2xl bg-gray-100 p-5 ${unreliable ? "ring-2 ring-red-300" : ""}`}>
       <header className="flex items-center gap-3">
         <Avatar user={author} size="md" />
         <div className="min-w-0 flex-1">
-          <div className="truncate font-medium">{author.name}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate font-medium">{author.name}</span>
+            {trust != null && (
+              <span
+                title="Average accuracy rating across this author's posts"
+                className="rounded-full bg-white px-2 py-0.5 text-xs text-gray-600"
+              >
+                Trust {Number(trust).toFixed(1)} ★
+              </span>
+            )}
+          </div>
           <div className="truncate text-xs text-gray-500">
             {author.university ?? "—"} · {timeAgo(post.created_at)}
           </div>
@@ -35,6 +48,8 @@ export default function PostCard({ post, onDelete, detail = false }) {
         {detail ? post.title : <Link to={`/posts/${post.id}`} className="hover:underline">{post.title}</Link>}
       </h2>
       <p className="mt-1 whitespace-pre-line break-words text-gray-700">{post.description}</p>
+
+      {post.rating && <RatingBox post={post} onChange={onUpdate} />}
 
       {images.length > 0 && (
         <div className={`mt-4 grid gap-2 ${images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
@@ -67,7 +82,7 @@ export default function PostCard({ post, onDelete, detail = false }) {
         </div>
       )}
 
-            {post.expires_at && (
+      {post.expires_at && (
         <p className="mt-3 text-xs text-gray-500">
           Expires on {new Date(post.expires_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
         </p>
