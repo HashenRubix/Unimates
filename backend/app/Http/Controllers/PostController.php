@@ -10,12 +10,14 @@ use App\Models\CommentAttachment;
 use App\Models\Post;
 use App\Models\PostImage;
 use App\Services\ImageSanitizer;
+use App\Services\PostRemover;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+
 
 class PostController extends Controller
 {
@@ -28,7 +30,7 @@ class PostController extends Controller
 
     public function index(Request $request)
     {
-                $query = Post::with(self::WITH)->withCount('comments')->latest()->latest('id');
+           $query = Post::active()->with(self::WITH)->withCount('comments')->latest()->latest('id');
 
         if ($slug = $request->query('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $slug));
@@ -39,7 +41,8 @@ class PostController extends Controller
 
     public function show(Post $post)
     {
-                return new PostResource($post->load(self::WITH)->loadCount('comments'));
+            abort_if($post->expires_at?->isPast(), 404); // expired posts are gone, even before the hourly cleanup
+        return new PostResource($post->load(self::WITH)->loadCount('comments'));
     }
 
     public function store(StorePostRequest $request, ImageSanitizer $images)
@@ -51,6 +54,7 @@ class PostController extends Controller
             $post = DB::transaction(function () use ($request, $data, $images, &$stored) {
                 $post = new Post($this->fields($data));
                 $post->user_id = $request->user()->id; // from the session, never from the client
+                $post->expires_at = now()->addMonths((int) config('unimates.post_lifetime_months')); // set by the server only
                 $post->save();
 
                 foreach ($request->file('images', []) as $i => $file) {
@@ -118,20 +122,15 @@ class PostController extends Controller
         return new PostResource($post->fresh(self::WITH));
     }
 
-        public function destroy(Post $post)
+            public function destroy(Post $post, PostRemover $remover)
     {
         Gate::authorize('delete', $post);
 
-        $paths = $post->images()->pluck('image_path')
-            ->merge(CommentAttachment::whereIn('comment_id', $post->comments()->select('id'))->pluck('path'))
-            ->all();
-
-        $post->delete(); 
-        Storage::disk('local')->delete($paths); 
+        $remover->remove($post);
 
         return response()->noContent();
     }
-
+    
     // Serve a post image to logged-in users only.
     public function image(PostImage $image)
     {

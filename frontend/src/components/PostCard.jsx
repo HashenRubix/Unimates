@@ -67,6 +67,12 @@ export default function PostCard({ post, onDelete, detail = false }) {
         </div>
       )}
 
+            {post.expires_at && (
+        <p className="mt-3 text-xs text-gray-500">
+          Expires on {new Date(post.expires_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {!detail && (
           <Link to={`/posts/${post.id}`} className="rounded-full bg-white px-4 py-2 text-sm">

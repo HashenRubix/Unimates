@@ -207,12 +207,18 @@ export default function PostForm({ post = null }) {
           </>
         )}
 
-        <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
           <button disabled={busy} className="rounded-full bg-[#0a1f44] px-6 py-3 text-white disabled:opacity-50">
             {busy ? "Saving…" : post ? "Save changes" : "Publish"}
           </button>
           <Link to="/" className="text-sm text-gray-600 underline">Cancel</Link>
         </div>
+
+        <p className="text-sm font-medium text-red-600">
+          {post?.expires_at
+            ? `Notice: this post will be deleted automatically on ${new Date(post.expires_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}. We will email you 2 days before.`
+            : "Notice: this post will be deleted automatically 2 months after it is published. We will email you 2 days before."}
+        </p>
       </form>
     </div>
   );

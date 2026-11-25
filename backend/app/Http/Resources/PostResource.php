@@ -38,6 +38,7 @@ class PostResource extends JsonResource
                 'profile_image' => $this->user->profile_image,
             ],
             'created_at' => $this->created_at?->toIso8601String(),
+            'expires_at' => $this->expires_at?->toIso8601String(),
             // Only a hint for the UI. The server re-checks on every request.
             'is_owner' => $me?->id === $this->user_id,
             'can_delete' => $me && ($me->id === $this->user_id || $me->role === 'admin'),
