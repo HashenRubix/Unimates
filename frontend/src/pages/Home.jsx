@@ -11,8 +11,9 @@ const TABS = [
 ];
 
 export default function Home() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const slug = params.get("category") ?? "";
+  const search = params.get("search") ?? "";
 
   const [posts, setPosts] = useState([]);
   const [meta, setMeta] = useState({ page: 1, last: 1 });
@@ -21,11 +22,16 @@ export default function Home() {
   const [notice, setNotice] = useState("");
 
   const fetchPage = useCallback(
-    (page) => api.get("/api/posts", { params: { page, ...(slug ? { category: slug } : {}) } }).then((r) => r.data),
-    [slug],
+    (page) =>
+      api
+        .get("/api/posts", {
+          params: { page, ...(slug ? { category: slug } : {}), ...(search ? { search } : {}) },
+        })
+        .then((r) => r.data),
+    [slug, search],
   );
 
-  // Reload from page 1 whenever the category changes.
+  // Reload from page 1 whenever the category or the search changes.
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
@@ -59,7 +65,7 @@ export default function Home() {
     }
   }
 
-    // A rating changed: replace that post with the server's new version.
+  // A rating 
   function handleUpdate(updated) {
     setPosts((list) => list.map((p) => (p.id === updated.id ? updated : p)));
   }
@@ -76,14 +82,52 @@ export default function Home() {
     }
   }
 
+  // The search lives in the URL (?search=...), so reload and the Back button keep it.
+  function handleSearch(e) {
+    e.preventDefault();
+    const value = String(new FormData(e.currentTarget).get("search") ?? "").trim().slice(0, 100);
+    const next = new URLSearchParams(params);
+    if (value) next.set("search", value);
+    else next.delete("search");
+    setParams(next);
+  }
+
+  function clearSearch() {
+    const next = new URLSearchParams(params);
+    next.delete("search");
+    setParams(next);
+  }
+
+  // Category tabs keep the current search.
+  function tabTo(tabSlug) {
+    const q = new URLSearchParams();
+    if (tabSlug) q.set("category", tabSlug);
+    if (search) q.set("search", search);
+    const qs = q.toString();
+    return qs ? `/?${qs}` : "/";
+  }
+
   return (
     <div className="mx-auto max-w-2xl">
+      <form key={search} onSubmit={handleSearch} className="mb-4 flex gap-2">
+        <input
+          name="search"
+          type="search"
+          maxLength={100}
+          defaultValue={search}
+          placeholder="Search posts…"
+          aria-label="Search posts"
+          className="w-full rounded-full bg-gray-100 px-5 py-3 outline-none focus:ring-2 focus:ring-[#2979ff]"
+        />
+        <button className="rounded-full bg-[#0a1f44] px-5 py-3 text-sm text-white">Search</button>
+      </form>
+
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {TABS.map((t) => (
             <Link
               key={t.slug}
-              to={t.slug ? `/?category=${t.slug}` : "/"}
+              to={tabTo(t.slug)}
               className={`rounded-full px-4 py-2 text-sm ${slug === t.slug ? "bg-[#0a1f44] text-white" : "bg-gray-100"}`}
             >
               {t.label}
@@ -93,14 +137,23 @@ export default function Home() {
         <Link to="/posts/new" className="rounded-full bg-[#2979ff] px-4 py-2 text-sm text-white">Add post</Link>
       </div>
 
+      {search && (
+        <p className="mb-4 text-sm text-gray-600">
+          Results for “{search}”{" "}
+          <button onClick={clearSearch} className="text-[#2979ff] underline">Clear search</button>
+        </p>
+      )}
+
       {notice && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{notice}</p>}
       {status === "loading" && <p className="text-gray-500">Loading…</p>}
       {status === "error" && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Could not load posts. Please try again.</p>}
-      {status === "ready" && posts.length === 0 && <p className="text-gray-500">No posts here yet. Be the first to add one.</p>}
+      {status === "ready" && posts.length === 0 && (
+        <p className="text-gray-500">{search ? "No posts match your search." : "No posts here yet. Be the first to add one."}</p>
+      )}
 
       <div className="space-y-4">
         {posts.map((p) => (
-            <PostCard key={p.id} post={p} onDelete={handleDelete} onUpdate={handleUpdate} />
+          <PostCard key={p.id} post={p} onDelete={handleDelete} onUpdate={handleUpdate} />
         ))}
       </div>
 

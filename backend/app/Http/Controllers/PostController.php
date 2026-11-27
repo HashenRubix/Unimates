@@ -28,12 +28,27 @@ class PostController extends Controller
         return response()->json(['data' => Category::orderBy('id')->get(['id', 'name', 'slug'])]);
     }
 
-    public function index(Request $request)
+        public function index(Request $request)
     {
-           $query = Post::active()->with(self::WITH)->withCount('comments')->latest()->latest('id');
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'category' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        $query = Post::active()->with(self::WITH)->withCount('comments')->latest()->latest('id');
 
         if ($slug = $request->query('category')) {
             $query->whereHas('category', fn ($q) => $q->where('slug', $slug));
+        }
+
+        // Every word must appear in the title or the description (at most 5 words).
+        $words = preg_split('/\s+/', trim((string) $request->query('search', '')), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (array_slice($words, 0, 5) as $word) {
+            // Escape the LIKE wildcards, so "%" and "_" are searched as plain characters.
+            $like = '%' . addcslashes($word, '\\%_') . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('title', 'like', $like)->orWhere('description', 'like', $like);
+            });
         }
 
         return PostResource::collection($query->paginate(10)->withQueryString());
