@@ -1,58 +1,321 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# UniMates Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+The Laravel REST API behind UniMates: authentication, student approval, posts, comments, ratings, automatic expiry and file handling.
 
-## About Laravel
+- **Framework:** Laravel 13 (PHP 8.3)
+- **Authentication:** Laravel Sanctum, cookie-based SPA mode (HttpOnly session cookie, CSRF protection)
+- **Database:** MySQL 8.4 (sessions are stored in the database)
+- **Images:** PHP GD library (no extra package)
+- **Scheduler:** an hourly command that warns owners and deletes expired posts
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+For the project overview, see the [root README](../README.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.3 with the `gd` (WebP support), `exif`, `fileinfo`, `pdo_mysql` and `mbstring` extensions
+- Composer 2
+- MySQL 8
+- [Mailpit](https://github.com/axllent/mailpit/releases) (or any SMTP server) for email
 
-## Learning Laravel
+Check that PHP can process images:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```
+php -r "var_dump(function_exists('imagewebp'), function_exists('exif_read_data'));"
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Both should print `bool(true)`.
 
-## Contributing
+## Quick start
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+From the `backend` folder:
 
-## Code of Conduct
+```
+composer install
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```
+copy .env.example .env
+```
 
-## Security Vulnerabilities
+```
+php artisan key:generate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Create an empty MySQL database (for example `unimates`) and a database user that has privileges only on it. Edit `.env` (see [Configuration](#configuration)), then:
 
-## License
+```
+php artisan migrate --seed
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```
+php artisan serve
+```
+
+The API is now at **http://127.0.0.1:8000**. Check it:
+
+```
+curl http://127.0.0.1:8000/api/health
+```
+
+`migrate --seed` creates all tables and seeds the three categories, a demo university domain (`student.test`, "Demo University") and the administrator account from your `.env`. If a seeder does not run automatically, run it by name:
+
+```
+php artisan db:seed --class=AllowedDomainSeeder
+```
+
+Confirm the seed data:
+
+```
+php artisan tinker --execute="echo App\Models\Category::count(), ' categories | ', App\Models\AllowedDomain::count(), ' domains | ', App\Models\User::where('role','admin')->count(), ' admin';"
+```
+
+## Configuration
+
+All settings are in `backend/.env`. Never commit this file. Only the variable names are listed here.
+
+| Variable | Purpose and expected local value |
+|---|---|
+| `APP_ENV`, `APP_DEBUG` | `local` and `true` while developing. **Set `APP_DEBUG=false` in production.** |
+| `APP_KEY` | Generated by `php artisan key:generate` |
+| `APP_URL` | `http://127.0.0.1:8000`. It **must** be `127.0.0.1` so signed email links validate. |
+| `FRONTEND_URL` | `http://localhost:5173`. Used for the redirect after email verification. |
+| `SANCTUM_STATEFUL_DOMAINS` | `localhost:5173,127.0.0.1:5173` |
+| `SESSION_DRIVER` | `database` |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | MySQL connection. Use a limited-privilege user, not root. |
+| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT` | `smtp`, `127.0.0.1`, `1025` (Mailpit) |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Read by the admin seeder to create the administrator account |
+
+After changing `.env`, clear the cached configuration and restart `php artisan serve`:
+
+```
+php artisan config:clear
+```
+
+### Application settings
+
+Values that may change are in `config/unimates.php`:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `post_lifetime_months` | 2 | A post is deleted this many months after publication |
+| `expiry_warning_days` | 2 | The owner is emailed this many days before deletion |
+| `rating_min_count` | 3 | Ratings needed before a post can be labelled |
+| `low_rating_threshold` | 2.0 | An average below this marks a post unreliable |
+| `low_rating_days` | 14 | An unreliable post is deleted this many days after it became unreliable |
+| `accurate_threshold` | 4.0 | An average at or above this is labelled accurate |
+
+If you change `low_rating_days`, also update the matching expectation in `tests/Feature/PostRatingTest.php`.
+
+### Managing universities
+
+Students whose email domain is in the `allowed_domains` table are approved automatically; everyone else must upload a proof document. To add a university, add a row (domain only, such as `uni.ac.lk`, with no `@`) to `database/seeders/AllowedDomainSeeder.php` and run:
+
+```
+php artisan db:seed --class=AllowedDomainSeeder
+```
+
+Subdomains match automatically. **Never add free providers such as `gmail.com`**, or anyone could register as an approved student.
+
+## Scheduler and automatic expiry
+
+The command `posts:expire` warns owners of posts that expire within two days (once only), then deletes expired posts together with their image and attachment files. It is scheduled hourly in `routes/console.php`.
+
+```
+php artisan schedule:list
+```
+
+```
+php artisan posts:expire --dry-run
+```
+
+```
+php artisan posts:expire
+```
+
+Locally, run `php artisan schedule:work` in its own terminal. On a server, add one cron entry that runs `php artisan schedule:run` every minute.
+
+## API reference
+
+All routes are under `/api`. Responses are JSON. Authentication uses the Sanctum session cookie; clients must request `GET /sanctum/csrf-cookie` before any `POST` or `DELETE`.
+
+**Public**
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Health check |
+| GET | `/domain-check?email=` | Is the email's domain allowed? (a hint for the form; 30 per minute) |
+| POST | `/register` | Create an account (multipart, proof document when needed; 10 per hour per IP) |
+| POST | `/login` | Start a session (5 per minute per email and IP). 422 for wrong credentials; 403 with code `email_unverified`, `pending` or `rejected` |
+| GET | `/email/verify/{id}/{hash}` | Signed verification link, redirects to the frontend |
+| POST | `/email/resend` | Resend the verification email (always 202; 3 per minute) |
+
+**Logged-in users**
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/logout` | End the session |
+| GET | `/user` | The current user |
+| POST | `/profile/image` | Add or replace the profile photo (field `image`; 20 per minute) |
+| DELETE | `/profile/image` | Remove the profile photo |
+| GET | `/users/{user}/avatar` | Serve a user's photo |
+| GET | `/categories` | The three categories |
+| GET | `/posts` | Paginated feed (10 per page). Optional `page`, `category` (slug), `search` |
+| POST | `/posts` | Create a post (multipart, `images[]`; 20 per minute) |
+| GET | `/posts/{post}` | One post (404 if expired) |
+| POST | `/posts/{post}` | Update a post (owner only; POST because PHP does not read multipart on PUT) |
+| DELETE | `/posts/{post}` | Delete a post (owner or admin) |
+| GET | `/post-images/{image}` | Serve a post image |
+| GET | `/posts/{post}/comments` | Comments, oldest first (20 per page) |
+| POST | `/posts/{post}/comments` | Add a comment (`body`, `attachments[]`; 10 per minute) |
+| DELETE | `/comments/{comment}` | Delete a comment (author, post owner or admin) |
+| GET | `/attachments/{attachment}` | Serve an attachment (documents as forced downloads) |
+| POST | `/posts/{post}/rating` | Rate a post's accuracy (`rating` 1 to 5; 30 per minute) |
+| DELETE | `/posts/{post}/rating` | Withdraw your rating |
+
+**Administrators** (approved admin accounts only)
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin/verifications?status=` | List verification requests (15 per page) |
+| GET | `/admin/verifications/{verification}/document` | View a proof document |
+| POST | `/admin/verifications/{verification}/approve` | Approve (once only; a second call returns 409) |
+| POST | `/admin/verifications/{verification}/reject` | Reject with a note |
+
+List all routes with:
+
+```
+php artisan route:list --path=api
+```
+
+Common status codes: 401 not logged in, 403 not allowed, 404 not found or hidden, 409 already reviewed, 419 missing CSRF token, 422 validation error, 429 rate limit.
+
+### Testing with Postman
+
+- Send `GET /sanctum/csrf-cookie` first, before any `POST` or `DELETE`. A 419 means send it again.
+- A `GET` request takes its input from the **Params** tab, not the body.
+- Upload fields are `image`, `images[]` and `attachments[]`, with the **File** type.
+- Postman holds one cookie jar, so log out between users.
+- Do not export a collection that contains real passwords.
+
+## Project structure
+
+```
+backend/
+├── app/
+│   ├── Console/Commands/ExpirePosts.php     hourly expiry command
+│   ├── Http/Controllers/                    Auth, EmailVerification, DomainCheck, ProfileImage,
+│   │                                        Post, PostRating, Comment, Admin/StudentVerification
+│   ├── Http/Middleware/EnsureAdmin.php      admin + approved
+│   ├── Http/Requests/                       validation and first authorisation check
+│   ├── Http/Resources/                      JSON shapes (User, Post, Comment, Verification)
+│   ├── Mail/PostExpiringSoon.php            warning email
+│   ├── Models/                              Eloquent models (explicit $fillable)
+│   ├── Policies/                            PostPolicy, CommentPolicy
+│   └── Services/                            ImageSanitizer, PostRemover, PostRatingService
+├── config/unimates.php                      expiry and rating settings
+├── database/migrations/                     17 tables
+├── database/seeders/                        categories, allowed domains, admin
+├── resources/views/emails/                  email templates
+├── routes/api.php, routes/console.php       API routes, scheduler
+└── tests/                                   Feature tests and helpers
+```
+
+## Testing
+
+The feature tests run against a separate MySQL database because they refresh (empty) every table they use. A guard in `tests/TestCase.php` throws an error unless the database is named `unimates_test`, so a misconfiguration cannot wipe your real data.
+
+**One-time setup**
+
+1. Create the empty test database and give your application user access to it only (run as an administrative MySQL user, for example in HeidiSQL, using the real user host such as `localhost`):
+
+```sql
+CREATE DATABASE unimates_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON unimates_test.* TO 'unimates'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+2. Create `backend/.env.testing` (this file holds a password and must be ignored by Git; this repository's `.gitignore` already lists it):
+
+```
+APP_NAME=UniMates
+APP_ENV=testing
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://127.0.0.1:8000
+FRONTEND_URL=http://localhost:5173
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=unimates_test
+DB_USERNAME=unimates
+DB_PASSWORD=your-database-password
+
+CACHE_STORE=array
+SESSION_DRIVER=array
+QUEUE_CONNECTION=sync
+MAIL_MAILER=array
+BCRYPT_ROUNDS=4
+```
+
+```
+php artisan key:generate --env=testing
+```
+
+3. In `phpunit.xml`, the database lines must read:
+
+```xml
+<env name="DB_CONNECTION" value="mysql"/>
+<env name="DB_DATABASE" value="unimates_test"/>
+```
+
+4. Confirm the testing environment connects to the test database, not the real one:
+
+```
+php artisan tinker --env=testing --execute="echo Illuminate\Support\Facades\DB::select('select database() as d')[0]->d;"
+```
+
+It must print `unimates_test`.
+
+**Run the tests**
+
+```
+php artisan config:clear
+```
+
+```
+php artisan test
+```
+
+The suite covers authorization, mass-assignment protection, comment attachments, automatic expiry and its email, the rating rules, and search. Mail and file storage are faked, and each test creates its own data.
+
+## Quality and security checks
+
+```
+composer audit
+```
+
+Before committing, confirm that no secrets are tracked:
+
+```
+git ls-files | findstr /i "\.env"
+```
+
+Only `.env.example` files should be listed.
+
+## Troubleshooting
+
+| Problem | Cause and fix |
+|---|---|
+| `ParseError` after creating a file with `make:` | The generated stub is still in the file. Empty the file, paste the new code, and check that `<?php` appears once, on line 1. |
+| "Invalid route action: [SomeController]" | The controller is not imported with `use` at the top of `routes/api.php`. |
+| Verification link says invalid signature | `APP_URL` is not `http://127.0.0.1:8000`, or the config is cached. Run `php artisan config:clear` and restart the server. |
+| 419 on a `POST` | The CSRF cookie request was skipped or stale. Request `/sanctum/csrf-cookie` again. |
+| Tests say "Refusing to run tests on database" | `phpunit.xml` or `.env.testing` does not point at `unimates_test`. See [Testing](#testing). |
+| `Could not open input file: artisan` | You are in the wrong folder. `php artisan` commands run in `backend`. |
+| Emails do not arrive | Mailpit is not running, or `MAIL_HOST` and `MAIL_PORT` are wrong. |
+| Expiry does nothing | The scheduler is not running. Use `php artisan schedule:work`, or run `php artisan posts:expire`. |
+
+## Production notes
+
+This project has not been deployed. Before deploying: set `APP_DEBUG=false`, serve over HTTPS, use a real mail server, run the scheduler through a cron entry, keep the database user's privileges minimal, and re-run `composer audit`.
