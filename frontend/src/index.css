@@ -5,3 +5,12 @@
   --color-navy: #0a1f44;
   --color-brand: #2979ff;
 }
+
+body {
+  background-color: #fffaf2;
+  background-image: url("./assets/campus-bg.jpg");
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}

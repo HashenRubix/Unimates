@@ -13,8 +13,8 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="border-b border-gray-200">
+      <div className="min-h-screen">
+            <header className="border-b border-gray-200 bg-white/85 backdrop-blur">
         <nav className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Link to="/"><Logo className="text-2xl" /></Link>
           <div className="flex flex-wrap items-center gap-4 text-sm">
